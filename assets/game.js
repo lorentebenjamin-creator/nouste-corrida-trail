@@ -592,6 +592,7 @@ function R(e, t) {
       (e.geyLock = null), // v10
       (e.geyFly = !1),
       (e.geyPush = 0),
+      (e.beltV = 0), // v11
       (e.alive = !0),
       (e.grounded = !0),
       (e.invuln = e.you ? 0.9 : 0.45),
@@ -798,9 +799,10 @@ function R(e, t) {
       e.vx *= Math.exp(-6 * t);
     else if (e.zip); // v8 : sur la tyrolienne, pas de commande
     else {
-      let r = e.you ? n.left : !1,
+      let bv = belts.length ? beltVel(e, _) : 0, // v11 : tapis roulant (sous les pieds, ou hérité au décollage)
+        r = e.you ? n.left : !1,
         i = e.you ? (n.right ? 1 : 0) - !!r : (e.aiDir ?? 1),
-        a = i * k * e.speed * (i > 0 ? gustSlow(e, _) : 1), // v4 : rafale de vent de face
+        a = i * k * e.speed * (i > 0 ? gustSlow(e, _) : 1) + bv, // v4 : rafale de vent de face
         o = e.grounded ? M : ae;
       if (e.geyFly && !e.grounded) {
         e.vx = Math.max(e.vx, e.geyPush || 0);
@@ -811,8 +813,9 @@ function R(e, t) {
         ((e.vx += Math.sign(n) * Math.min(Math.abs(n), r)),
           Math.abs(e.vx) > 20 && (e.facing = e.vx > 0 ? 1 : -1));
       } else {
-        let n = N * t * (e.grounded ? 1 : 0.25);
-        Math.abs(e.vx) <= n ? (e.vx = 0) : (e.vx -= Math.sign(e.vx) * n);
+        let n = N * t * (e.grounded ? 1 : 0.25),
+          dv = e.vx - bv;
+        Math.abs(dv) <= n ? (e.vx = bv) : (e.vx -= Math.sign(dv) * n);
       }
       (!e.you && e.aiDir === 1 && Math.abs(e.vx) < 15 && e.grounded
         ? (e.stuck += t)
@@ -852,9 +855,9 @@ function R(e, t) {
           geysers.length && geyLaunch(e, _),
           ziplines.length && zipGrab(e, zp)),
       e.grounded
-        ? Math.abs(e.vx) < 28
+        ? Math.abs(e.vx - (e.beltV || 0)) < 28
           ? (e.frame = 1)
-          : ((e.anim += t * ((10 * Math.abs(e.vx)) / k)),
+          : ((e.anim += t * ((10 * Math.abs(e.vx - (e.beltV || 0))) / k)),
             (e.frame = Math.floor(e.anim) % 4))
         : (e.frame = e.vy < -40 ? 1 : 2),
       e.you &&
@@ -945,6 +948,7 @@ function R(e, t) {
     ziplines = [],
     crumbs = [],
     geysers = [],
+    belts = [],
     crNow = 0,
     shortcuts = [],
     autoShort = !1,
@@ -1248,6 +1252,35 @@ function R(e, t) {
     }
     return !1;
   }
+  // v11 — Tapis roulants (levels.js `tapis()` / `tapisFou()`, LEVELS.md §3k) : sol dont la bande avance
+  // (vert, `belt` > 0) ou recule (rouge, < 0). Au sol sur la bande, la vitesse visée devient
+  // dir·352·speed + belt (sans commande : on est emporté à la vitesse de la bande) ; au décollage (saut
+  // ou bord), on GARDE la vitesse de la bande jusqu'à la réception (`e.beltV`) : un saut depuis un tapis
+  // vert va beaucoup plus loin, depuis un tapis rouge beaucoup moins loin. Tapis réversible (`tapisFou`) :
+  // sens qui alterne selon un cycle déterministe, chevrons jaunes clignotants `warn` s avant l'inversion.
+  // Niveaux sans tapis : `belts` est vide, aucune de ces fonctions n'est appelée.
+  function beltAt(sd, time) {
+    let bt = sd.belt;
+    if (typeof bt === `number`) return { v: bt, warn: 0 };
+    let t = ((((time / bt.period + (bt.phase || 0)) % 1) + 1) % 1) * bt.period,
+      onT = bt.on * bt.period;
+    if (t < onT) {
+      let toOff = onT - t;
+      return { v: bt.fwd, warn: toOff < bt.warn ? 1 - toOff / bt.warn : 0 };
+    }
+    let toOn = bt.period - t;
+    return { v: bt.back, warn: toOn < bt.warn ? 1 - toOn / bt.warn : 0 };
+  }
+  function beltVel(e, time) {
+    if (!e.grounded) return e.beltV || 0;
+    let feet = e.y + e.h, cx = e.x + e.w * 0.5, v0 = 0;
+    for (let sd of belts)
+      if (cx >= sd.x && cx <= sd.x + sd.w && Math.abs(sd.y - feet) < 3) {
+        v0 = beltAt(sd, time).v;
+        break;
+      }
+    return (e.beltV = v0);
+  }
   function dynHit(e, time) {
     for (let fl of falls) {
       let st = fallState(fl, time);
@@ -1277,6 +1310,8 @@ function R(e, t) {
     crumbs.forEach((cb, i) => ((cb.ci = i), (cb.ph = 0)));
     geysers = s.geysers || [];
     geysers.forEach((gy, i) => ((gy.gi = i), (gy.wasOn = !1), (gy.whoosh = -9)));
+    belts = s.solids.filter((sd) => sd.belt != null);
+    belts.forEach((bt) => (bt.wasV = beltAt(bt, 0).v));
     for (let zl of ziplines) {
       zl.zing = -9;
       let gr = (px) => s.solids.find((sd) => !sd.move && sd.kind === `ground` && px >= sd.x && px <= sd.x + sd.w);
@@ -1347,6 +1382,11 @@ function R(e, t) {
       (on && !gu.wasOn && o !== `count` && gu.x1 < v + b * 1.1 && gu.x2 > v - b * 0.1 && (r.burst(0.9, 0.04, 0.35), r.burst(0.6, 0.02, 1.1)),
         (gu.wasOn = on));
     }
+    for (let bt of belts) {
+      let bv = beltAt(bt, _).v;
+      (Math.sign(bv) !== Math.sign(bt.wasV) && o !== `count` && bt.x < v + b * 1.1 && bt.x + bt.w > v - b * 0.1 && r.burst(0.18, 0.04, 1.6),
+        (bt.wasV = bv));
+    }
     for (let gy of geysers) {
       let on = geyState(gy, _).on;
       (on && !gy.wasOn && o !== `count` && gy.x < v + b * 1.1 && gy.x + gy.w > v - b * 0.1 && (r.burst(0.55, 0.04, 0.4), r.burst(0.22, 0.03, 1.2)),
@@ -1367,6 +1407,7 @@ function R(e, t) {
       landed = -1,
       air = -1,
       airX = 0,
+      reair = !1,
       fr = 0;
     c.zip && stopOnLand && (maxF += zipRemain(c)); // v8 : déjà sur le câble
     for (; fr < maxF; fr++) {
@@ -1377,17 +1418,19 @@ function R(e, t) {
         sinkers.length && setSinkers(_ + fr * dt));
       c.drop = Math.max(0, c.drop - dt);
       let dd = (c.stun || 0) > 0 ? 0 : Array.isArray(dir) ? dir[Math.min(fr, dir.length - 1)] : dir,
-        acc = c.grounded ? M : ae;
+        acc = c.grounded ? M : ae,
+        bv = belts.length ? beltVel(c, _ + fr * dt) : 0; // v11
       ziplines.length && (c.zipCool = Math.max(0, (c.zipCool || 0) - dt));
       if (c.zip); // v8 : sur la tyrolienne, pas de commande
       else if (c.geyFly && !c.grounded) {
         c.vx = Math.max(c.vx, c.geyPush || 0);
       } else if (dd !== 0) {
-        let dv = dd * k * c.speed * (dd > 0 ? gustSlow(c, _ + fr * dt) : 1) - c.vx;
+        let dv = dd * k * c.speed * (dd > 0 ? gustSlow(c, _ + fr * dt) : 1) + bv - c.vx;
         c.vx += Math.sign(dv) * Math.min(Math.abs(dv), acc * dt);
       } else {
-        let fz = N * dt * (c.grounded ? 1 : 0.25);
-        Math.abs(c.vx) <= fz ? (c.vx = 0) : (c.vx -= Math.sign(c.vx) * fz);
+        let fz = N * dt * (c.grounded ? 1 : 0.25),
+          dz = c.vx - bv;
+        Math.abs(dz) <= fz ? (c.vx = bv) : (c.vx -= Math.sign(dz) * fz);
       }
       c.coyote = c.grounded ? P : Math.max(0, c.coyote - dt);
       if (fr === jumpAt) {
@@ -1418,6 +1461,9 @@ function R(e, t) {
         dead = fr;
         break;
       }
+      // v11 : sur un niveau à tapis (vitesses jusqu'à 612 px/s), se poser puis quitter le sol dans les
+      // 6 images suivantes (réception au ras du bout d'un tapis) n'est pas « sûr ». Sans tapis : inchangé.
+      belts.length && landed >= 0 && !c.grounded && (reair = !0);
       if (!c.grounded) ((left = !0), air < 0 && ((air = fr), (airX = c.x)));
       else if (left && landed < 0) ((landed = fr), sinkers.length && sinkSoon(c, _ + fr * dt) && (sunk = !0), crumbs.length && crumbTrap(c) && (sunk = !0));
       // après la réception, encore 6 images : se poser juste devant une ronce n'est pas « sûr »
@@ -1428,7 +1474,7 @@ function R(e, t) {
     // v9 : s'arrêter (ou reculer) sur une croûte n'est jamais « sûr »
     crumbs.length && !stopOnLand && c.grounded && Math.abs(c.vx) < 120 && crumbUnder(c) && (sunk = !0);
     // « sûr » = ni mort ni saut impossible, et on finit posé (pas en pleine chute à l'horizon)
-    return { dead, invalid, landed, air, frames: fr + 1, x: c.x, st: c, jetted, dangerX: dead >= 0 && (air < 0 || dead < air) ? c.x : air >= 0 ? airX : c.x, safe: dead < 0 && !invalid && !jetted && !sunk && (c.grounded || landed >= 0) };
+    return { dead, invalid, landed, air, frames: fr + 1, x: c.x, st: c, jetted, dangerX: dead >= 0 && (air < 0 || dead < air) ? c.x : air >= 0 ? airX : c.x, safe: dead < 0 && !invalid && !jetted && !sunk && !reair && (c.grounded || landed >= 0) };
   }
   function shortcutAt(e) {
     return shortcuts.find((q) => q.kind !== `zipDrop` && e.x + e.w > q.from && e.x < q.to + 40 && Math.abs(e.y + e.h - q.y) < 8) || null;
@@ -1607,6 +1653,10 @@ function R(e, t) {
         k0 >= 0 && (aim = Math.round(k0 + (k1 - k0) * H.opt.aimAt));
       } else if (aim < 0 && dc.dir === 1 && H.jumpAt < f && c.grounded && c.lock <= 0 && !(shortcuts.length && shortcutAt(c))) {
         let walk = simRunner(c, 1, -1, 70, !0);
+        // v11 (niveaux à tapis seulement) : à 612 px/s, la marche de 70 images finit parfois « en l'air » au bord
+        // d'une simple descente (combe sous un raccourci) ; si une marche plus longue retombe sans danger, ce
+        // n'est pas un ravin à sauter (sinon le pilote saute tôt et ne tente jamais le raccourci).
+        belts.length && !walk.safe && walk.dead < 0 && !walk.invalid && simRunner(c, 1, -1, 140, !0).safe && (walk = { ...walk, safe: !0 });
         if (!walk.safe) {
           // Fenêtre de sauts sûrs [k0, k1] : jusqu'au bord (walk.air) ou au danger (walk.dead). Revue du 23/10 :
           // la fenêtre était plafonnée à 45 images et chaque saut simulé sur 85 images seulement, donc un saut
@@ -1790,6 +1840,7 @@ function R(e, t) {
     for (let gu of gusts) drawGust(gu, th);
     for (let tm of thermals) drawThermal(tm, th);
     for (let gy of geysers) drawGeyser(gy, th);
+    for (let bt of belts) drawBelt(bt, th);
     for (let dg of dogs) {
       let rc = dogRect(dg, _),
         st = Math.sin(_ * 16) * 4;
@@ -2406,6 +2457,41 @@ function R(e, t) {
       n.moveTo(cx, ty + 8), n.quadraticCurveTo(cx + 7, ty - 2, cx, ty - 12), n.stroke(),
       (n.fillStyle = `#1d4a4a`), n.beginPath(), n.moveTo(cx - 5, ty - 10), n.lineTo(cx, ty - 16), n.lineTo(cx + 5, ty - 10), n.fill(),
       (n.globalAlpha = 1));
+  }
+  // v11 — tapis roulant : bande de caoutchouc sur le dessus du sol, rouleaux aux deux bouts, chevrons
+  // qui défilent dans le sens de la bande (verts = elle pousse, rouges = elle freine) ; tapis réversible :
+  // chevrons jaunes qui clignotent pendant l'annonce de l'inversion, plots jaunes et noirs aux bouts.
+  function drawBelt(bt, th) {
+    let st = beltAt(bt, _),
+      x = bt.x, w = bt.w, yy = bt.y, fwd = st.v >= 0,
+      fou = typeof bt.belt !== `number`,
+      blink = st.warn > 0 && Math.floor(_ * 8) % 2 === 0;
+    if (x > v + b + 60 || x + w < v - 60) return;
+    ((n.fillStyle = `#23262c`), n.fillRect(x, yy - 3, w, 12),
+      (n.fillStyle = `#3a3f48`), n.fillRect(x, yy - 3, w, 3));
+    // rouleaux
+    n.fillStyle = `#9aa3ad`;
+    for (let rx of [x + 6, x + w - 6]) (n.beginPath(), n.arc(rx, yy + 3, 6, 0, Math.PI * 2), n.fill());
+    n.fillStyle = `#555c66`;
+    for (let rx of [x + 6, x + w - 6]) (n.beginPath(), n.arc(rx, yy + 3, 2.5, 0, Math.PI * 2), n.fill());
+    // chevrons qui défilent
+    let col = blink ? `#ffd84a` : fwd ? `#5fe07a` : `#ff5a4a`,
+      sp = 30, off = ((((_ * st.v) % sp) + sp) % sp);
+    (n.save(), n.beginPath(), n.rect(x + 12, yy - 3, w - 24, 12), n.clip(), (n.strokeStyle = col), (n.lineWidth = 3), (n.globalAlpha = 0.95));
+    for (let cx = x - sp + off; cx < x + w + sp; cx += sp) {
+      let d0 = fwd ? 1 : -1;
+      (n.beginPath(), n.moveTo(cx - 4 * d0, yy - 1), n.lineTo(cx + 3 * d0, yy + 3), n.lineTo(cx - 4 * d0, yy + 7), n.stroke());
+    }
+    n.restore();
+    if (fou) {
+      // plots de chantier jaunes et noirs aux deux bouts (tapis farceur)
+      for (let px of [x - 2, x + w - 6]) {
+        ((n.fillStyle = `#ffd84a`), n.fillRect(px, yy - 22, 8, 19), (n.fillStyle = `#1c1c1c`), n.fillRect(px, yy - 17, 8, 4), n.fillRect(px, yy - 9, 8, 4));
+      }
+      if (st.warn > 0) {
+        ((n.globalAlpha = 0.25 + 0.5 * st.warn * (blink ? 1 : 0.3)), (n.fillStyle = `#ffd84a`), n.fillRect(x, yy - 6, w, 3), (n.globalAlpha = 1));
+      }
+    }
   }
   function drawGeyser(gy, th) {
     let st = geyState(gy, _),
@@ -3075,6 +3161,7 @@ function R(e, t) {
         zips: d?.zips ?? 0, // tyroliennes attrapées (v8)
         crusts: d?.crusts ?? 0, // croûtes de lave foulées (v9)
         geysers: d?.geysered ?? 0, // lancers par un geyser (v10)
+        beltV: d?.beltV ?? 0, // vitesse de tapis roulant sous les pieds / héritée (v11)
         onZip: !!d?.zip,
         deathXs: d?.deathXs ?? [],
       }),

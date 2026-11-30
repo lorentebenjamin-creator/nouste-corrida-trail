@@ -57,6 +57,16 @@ function geyserReach(push, boost, up = 0) {
   }
   return [x, 300, -top];
 }
+// v11 (LEVELS.md §3k) : saut complet depuis un tapis roulant — la vitesse de la bande (`belt`) est gardée
+// jusqu'à la réception : course à 352 × speed + belt pendant tout le vol. Renvoie la portée (pieds).
+function beltReach(speed, belt, up = 0) {
+  let vx = 352 * speed + belt, vy = -770, x = 0, yy = 0; const dt = 1 / 60;
+  for (let f = 0; f < 300; f++) {
+    let gr = vy < 0 ? 2100 : 4700; if (Math.abs(vy) < 110) gr = 1200; vy = Math.min(1080, vy + gr * dt);
+    x += vx * dt; yy += vy * dt; if (vy > 0 && yy >= -up) return x;
+  }
+  return x;
+}
 let errors = 0, warnings = 0;
 const err = (l, m) => { errors++; console.log(`ERREUR  [${l}] ${m}`); };
 // Avertissements acceptés : champ `acceptedWarnings: [{ match: "début du message", reason: "pourquoi" }]`
@@ -149,7 +159,11 @@ LEVELS.forEach((L, idx) => {
       const isScPad = (sd) => !sd.move && (sd.kind === "ground" || (sd.kind === "plank" && sd.crumb));
       if (!L.solids.some((sd) => isScPad(sd) && sd.y === q.y && sd.x === q.from && sd.x + sd.w === q.to)) err(tag, `${nm} : pas de sol de dessus y=${q.y} de ${q.from} à ${q.to} (rocher de départ)`);
       if (!L.solids.some((sd) => isScPad(sd) && sd.y === q.landY && sd.x === q.land)) err(tag, `${nm} : pas de sol de dessus y=${q.landY} commençant en ${q.land} (rocher d'arrivée)`);
-      if (q.land - q.to > 285) err(tag, `${nm} : ${q.land - q.to} px bord à bord, infranchissable (≤ 285)`);
+      // v11 : depuis un tapis vert, la bande allonge le saut (portée joueur − 30 px de marge)
+      const scPad = L.solids.find((sd) => isScPad(sd) && sd.y === q.y && sd.x === q.from && sd.x + sd.w === q.to);
+      const scMax = scPad && typeof scPad.belt === "number" && scPad.belt > 0 ? Math.floor(beltReach(1, scPad.belt, q.y - q.landY) + 30 - 30) : 285;
+      if (q.land - q.to > scMax) err(tag, `${nm} : ${q.land - q.to} px bord à bord, infranchissable (≤ ${scMax})`);
+      else if (scMax > 285) info(tag, `${nm} : envol depuis un tapis vert (${scPad.belt} px/s), ${q.land - q.to} px bord à bord (≤ ${scMax})`);
     }
   }
   for (const k of ["id", "name", "blurb", "difficulty", "theme"]) if (typeof L[k] !== "string" || !L[k].trim()) err(tag, `champ texte manquant: ${k}`);
@@ -159,7 +173,7 @@ LEVELS.forEach((L, idx) => {
     const ENGAGEMENT_LABELS = ["Technique", "Engagé", "Bien engagé", "Très engagé", "Extrême"];
     const hasMech = !!(L.ziplines?.length || L.jets?.length || L.gusts?.length || L.rockfalls?.length || L.patrols?.length || L.thermals?.length
       || L.geysers?.length
-      || L.solids?.some((sd) => sd.move || sd.sink || sd.bounce || sd.crumb));
+      || L.solids?.some((sd) => sd.move || sd.sink || sd.bounce || sd.crumb || sd.belt != null));
     if (hasMech && !ENGAGEMENT_LABELS.includes(L.difficulty))
       err(tag, `étiquette « ${L.difficulty} » hors de l'échelle d'engagement (Technique, Engagé, Bien engagé, Très engagé, Extrême) — obligatoire pour un niveau à mécaniques (LEVELS.md §8)`);
   }
@@ -275,6 +289,23 @@ LEVELS.forEach((L, idx) => {
       if (b.x + b.w < mid + rP + 40) warn(tag, `${w}: réception trop courte après le rebond (on la dépasse)`);
       if (fP > 75) warn(tag, `${w}: vol de rebond de ${fP} images (> 75 : l'IA voit mal la fin)`);
       info(tag, `${w}: REBOND D'AMANITE (écart ${gap} px, montée ${up} ; portée depuis le chapeau ≈ ${Math.round(rP)} px joueur / ${Math.round(rS)} px rival ${sMin}, apex ${Math.round(apex)} px, ${fP} images) — valider avec tools/playtest.mjs --human`);
+      continue;
+    }
+    // Saut depuis un tapis roulant (v11, §3k) : la vitesse de la bande est gardée en vol. Tapis vert :
+    // ravin plus long qu'un saut normal ; tapis rouge : le ravin doit rester court. Tapis farceur :
+    // on ne franchit qu'au vert (on attend le vert sur le tapis ou sur le sol d'avant).
+    if (a.belt != null) {
+      const fou = typeof a.belt !== "number", bv = fou ? a.belt.fwd : a.belt;
+      const sMin = Math.min(...(L.rivals || []).map((r) => r.speed));
+      // portée normale sans tapis : sans coyote (rNorm0) et en sautant à la dernière image du coyote (rNorm)
+      const rS = beltReach(sMin, bv, up) + 30, rP = beltReach(1, bv, up) + 30, rNorm0 = jumpReach(1, Math.max(-60, up)) + 30, rNorm = rNorm0 + 0.11 * 352;
+      if (up > LIMITS.maxUp) err(tag, `${w}: montée ${up} px > ${LIMITS.maxUp}`);
+      if (gap > rS - 30) err(tag, `${w}: saut de tapis ${gap} px trop long (tapis ${bv} px/s : portée ≈ ${Math.round(rS)} px pour le rival le plus lent ${sMin}, marge < 30)`);
+      if (bv > 0 && gap > LIMITS.softGap) {
+        if (gap < rNorm0) warn(tag, `${w}: saut de tapis de ${gap} px franchissable sans lui (portée normale ≈ ${Math.round(rNorm0)} px)`);
+        info(tag, `${w}: SAUT DE TAPIS ${fou ? "FARCEUR (au vert) " : ""}(écart ${gap} px, montée ${up} ; portée ≈ ${Math.round(rP)} px joueur / ${Math.round(rS)} px rival ${sMin} ; sans tapis ≈ ${Math.round(rNorm0)} px, ${Math.round(rNorm)} px en sautant à la dernière image du coyote) — valider avec tools/playtest.mjs --human`);
+      } else if (bv < 0) info(tag, `${w}: saut depuis un tapis ROUGE (écart ${gap} px, montée ${up} ; portée ≈ ${Math.round(rP)} px joueur / ${Math.round(rS)} px rival ${sMin})`);
+      else if (gap > LIMITS.maxGap) err(tag, `${w}: écart ${gap} px > ${LIMITS.maxGap}`);
       continue;
     }
     // Saut de geyser (v10, §3j) : ravin trop large / trop haut pour un saut, franchi par le souffle.
@@ -612,6 +643,33 @@ LEVELS.forEach((L, idx) => {
       warn(tag, `${tagg}: première source sans panneau (texte « geyser » ou « souffle ») dans les 1500 px avant`);
   });
   if (gys.length) info(tag, `${gys.length} geyser(s) : à valider avec tools/playtest.mjs --human`);
+  // Tapis roulants (v11, LEVELS.md §3k)
+  const bls = L.solids.filter((sd) => sd.belt != null).sort((a, b) => a.x - b.x);
+  bls.forEach((bt, bi) => {
+    const tagb = `tapis @${bt.x}`, B = bt.belt;
+    if (bt.kind !== "ground" || bt.move) err(tag, `${tagb}: un tapis est un sol fixe (helpers tapis() / tapisFou())`);
+    if (bt.w < 200) err(tag, `${tagb}: largeur ${bt.w} < 200 (pas le temps de lire le sens)`);
+    if (typeof B === "number") {
+      if (!(Math.abs(B) >= 60 && B <= 280 && B >= -170)) err(tag, `${tagb}: vitesse ${B} hors [−170, −60] ∪ [60, 280] px/s`);
+    } else {
+      const onT = B.period * B.on, offT = B.period - onT;
+      if (!(B.fwd >= 100 && B.fwd <= 280)) err(tag, `${tagb}: fwd ${B.fwd} hors 100–280`);
+      if (!(B.back >= -170 && B.back <= -60)) err(tag, `${tagb}: back ${B.back} hors −170…−60`);
+      if (!(B.period >= 3 && B.period <= 7)) err(tag, `${tagb}: period ${B.period} hors 3–7 s`);
+      if (onT < 1.5) err(tag, `${tagb}: phase verte ${onT.toFixed(2)} s < 1,5 s (trop courte pour courir et sauter)`);
+      if (offT < 1) err(tag, `${tagb}: phase rouge ${offT.toFixed(2)} s < 1 s`);
+      if (!(B.warn >= 0.5 && B.warn <= Math.min(onT, offT) - 0.3)) err(tag, `${tagb}: warn ${B.warn} s hors [0,5 ; phase la plus courte − 0,3]`);
+      const prev = L.solids.find((sd) => sd !== bt && !sd.move && sd.kind === "ground" && sd.belt == null && sd.x + sd.w === bt.x && sd.y === bt.y && sd.w >= 150);
+      if (!prev) warn(tag, `${tagb}: tapis farceur sans sol d'attente (≥ 150 px, même hauteur, accolé avant) : au rouge on recule dans le vide`);
+    }
+    for (const cp of L.checkpoints) if (cp.x + 90 > bt.x && cp.x - 10 < bt.x + bt.w && cp.y === bt.y) err(tag, `${tagb}: fanion sur le tapis @${cp.x} (on réapparaîtrait sur une bande qui bouge)`);
+    if (bt.x < L.spawnX + 600) err(tag, `${tagb}: trop près du départ`);
+    if (bi === 0 && !(L.signs || []).some((sn) => sn.x <= bt.x && sn.x >= bt.x - 1800 && /tapis/i.test(sn.text || "")))
+      warn(tag, `${tagb}: premier tapis sans panneau (texte « tapis ») dans les 1800 px avant`);
+  });
+  if (bls.some((bt) => typeof bt.belt !== "number") && !(L.signs || []).some((sn) => /farceur|vert/i.test(sn.text || "") && sn.x <= bls.find((bt) => typeof bt.belt !== "number").x && sn.x >= bls.find((bt) => typeof bt.belt !== "number").x - 1500))
+    warn(tag, `premier tapis farceur sans panneau (texte « farceur » / « vert ») dans les 1500 px avant`);
+  if (bls.length) info(tag, `${bls.length} tapis roulant(s) : à valider avec tools/playtest.mjs --human`);
   // Panneaux de sentier (facultatifs, décor) : posés sur un sol, texte court
   if (L.signs != null && !Array.isArray(L.signs)) err(tag, `signs doit être un tableau (ou absent)`);
   for (const sn of L.signs || []) {
@@ -635,7 +693,7 @@ LEVELS.forEach((L, idx) => {
   const cids = new Set(L.coins.map(c => c.id));
   if (cids.size !== L.coins.length) err(tag, `ids de balises en double (utiliser un seul v(id) par niveau)`);
   for (const c of L.coins) if (c.x < 0 || c.x > L.width || c.y < 0 || c.y > 760) warn(tag, `balise hors monde @${c.x},${c.y}`);
-  const extra = [movers.length && `${movers.length} passerelle(s) mobile(s)`, (L.rockfalls || []).length && `${L.rockfalls.length} chute(s) de pierres`, (L.patrols || []).length && `${L.patrols.length} patou(s)`, (L.jets || []).length && `${L.jets.length} jet(s) de cascade`, (L.gusts || []).length && `${L.gusts.length} rafale(s) de vent`, L.solids.some((sd) => sd.sink) && `${L.solids.filter((sd) => sd.sink).length} motte(s) plongeante(s)`, (L.thermals || []).length && `${L.thermals.length} ascendance(s)`, L.solids.some((sd) => sd.bounce) && `${L.solids.filter((sd) => sd.bounce).length} amanite(s)`, (L.ziplines || []).length && `${L.ziplines.length} tyrolienne(s)`, crs.length && `${crs.length} croûte(s) de lave`, (L.geysers || []).length && `${L.geysers.length} geyser(s)`, (L.signs || []).length && `${L.signs.length} panneau(x)`].filter(Boolean).join(", ");
+  const extra = [movers.length && `${movers.length} passerelle(s) mobile(s)`, (L.rockfalls || []).length && `${L.rockfalls.length} chute(s) de pierres`, (L.patrols || []).length && `${L.patrols.length} patou(s)`, (L.jets || []).length && `${L.jets.length} jet(s) de cascade`, (L.gusts || []).length && `${L.gusts.length} rafale(s) de vent`, L.solids.some((sd) => sd.sink) && `${L.solids.filter((sd) => sd.sink).length} motte(s) plongeante(s)`, (L.thermals || []).length && `${L.thermals.length} ascendance(s)`, L.solids.some((sd) => sd.bounce) && `${L.solids.filter((sd) => sd.bounce).length} amanite(s)`, (L.ziplines || []).length && `${L.ziplines.length} tyrolienne(s)`, crs.length && `${crs.length} croûte(s) de lave`, (L.geysers || []).length && `${L.geysers.length} geyser(s)`, bls.length && `${bls.length} tapis roulant(s)`, (L.signs || []).length && `${L.signs.length} panneau(x)`].filter(Boolean).join(", ");
   for (const a of accepting) if (!a.used) warn(tag, `acceptedWarnings obsolète : "${a.match}" ne correspond plus à aucun avertissement (le retirer)`);
   accepting = [];
   console.log(`ok      [${tag}] ${L.name} — ${L.difficulty} — ${Math.round(L.finishX / 10)} m — ${L.coins.length} balises, ${L.checkpoints.length} fanions${extra ? ", " + extra : ""}`);

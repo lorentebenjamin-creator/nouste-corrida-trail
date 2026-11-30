@@ -462,6 +462,54 @@ des Bouquetins** (trois geysers enchaînés, phases décalées), puis la **Voie 
 la combe, étagères et fossés injumpables). Palette `thermes`. Étiquette « **Bien engagé** »
 (échelle §8 ; pressé 95 % / 1,98 après la revue Boss 16/11, dans la plage de N°12 / N°20 à 93–95 %).
 
+## 3k. Mécanique v11 : tapis roulants (`tapis`, `tapisFou`, niveau 24)
+
+`tapis(x, w, y, belt)` (dans `solids`) : sol plein `p(x, w, y)` dont la bande du dessus défile à
+`belt` px/s — **vert** (`belt` > 0, chevrons verts) elle pousse vers la droite, **rouge** (< 0,
+chevrons rouges) elle recule. Au sol sur la bande, la vitesse visée devient `dir × 352 × speed + belt`
+(sans commande, on est emporté à la vitesse de la bande). Au décollage (saut ou bord), on **garde** la
+vitesse de la bande jusqu'à la réception (`e.beltV`) : portée d'un saut complet à plat ≈ **470 px**
+depuis un vert +260 (≈ 455 px à +240), ≈ **180 px** depuis un rouge −140 (contre ≈ 280 px sans
+tapis ; `beltReach` dans `tools/check-levels.mjs`, pieds + 30 px). Le contrôle en l'air reste actif
+(on peut freiner en l'air), mais la bande ne pousse plus.
+
+`tapisFou(x, w, y, fwd = 180, back = -140, period = 4.4, on = 0.55, phase = 0, warn = 0.8)` :
+**tapis farceur** réversible — il pousse (`fwd`) pendant la fraction `on` du cycle déterministe de
+`period` s (décalé par `phase`, 0–1), puis recule (`back`). Pendant les `warn` s qui précèdent chaque
+inversion, les chevrons clignotent en jaune ; plots jaunes et noirs aux deux bouts.
+
+Moteur (`assets/game.js`) : `beltAt` / `beltVel`, liste `belts` (sols avec `belt`), état `e.beltV`
+(remis à zéro à la réapparition), terme `+ bv` dans la boucle principale et dans `simRunner`
+(l'IA prévoit l'élan de la bande ; sur un niveau à tapis, une réception suivie d'un nouveau décollage
+dans les 6 images n'est pas « sûre », et une marche de 70 images qui finit en l'air au bord d'une
+simple descente est revérifiée sur 140 images). Dessin `drawBelt` (bande noire, rouleaux, chevrons
+qui défilent), petit son à l'inversion, `getState().beltV`. Niveaux sans tapis : `belts` est vide,
+aucun effet (N°1–23 : mêmes temps `auto`).
+
+`tools/check-levels.mjs` : un tapis est un sol fixe de largeur ≥ 200 ; `belt` dans [−170, −60] ∪
+[60, 280] ; farceur : `fwd` 100–280, `back` −170…−60, `period` 3–7 s, phase verte ≥ 1,5 s, rouge ≥ 1 s,
+`warn` ≥ 0,5 s ; un **sol d'attente** (≥ 150 px, même hauteur) accolé avant chaque farceur (au rouge,
+la bande y ramène) ; pas de fanion sur un tapis ; panneau « tapis » ≤ 1800 px avant le premier,
+« farceur » / « vert » ≤ 1500 px avant le premier farceur. Chaînage des sols : « SAUT DE TAPIS »
+(portée joueur / rival le plus lent, erreur si le ravin dépasse la portée du rival le plus lent − 30 px),
+« saut depuis un tapis ROUGE » ; raccourci depuis un tapis vert : bord à bord ≤ portée − 30 px (au
+lieu de 285).
+
+**Dosage (revue Boss Bot 30/11)** : un tapis vert devant un ravin de 290–330 px ne demande **aucun
+timing** (portée ≈ 470 px : on peut sauter 150 px avant le bord). Chaque niveau à tapis doit avoir au
+moins un **vrai dosage** : ravin d'environ **400 px** derrière un vert +260 (on ne passe qu'en sautant
+dans les ~70 derniers px de la bande ou pendant le coyote, fenêtre ≈ 0,22 s), ou vert suivi d'un îlot
+court qu'on dépasse si l'on saute au bout. Garder ≥ 30 px de marge pour le rival le plus lent (0,86 :
+portée ≈ 433 px à +260) et vérifier 0 chute des rivaux au playtest.
+
+Recette (N°24) : tapis vert d'apprentissage (ravin 300 px), trois tapis rouges (petits sauts de
+100 px), **passage clé : les Tapis Farceurs** (trois farceurs, ravins de 290 px franchissables au vert
+seulement, sol d'attente de 260 px), slalom rouge / vert, **Grand Ravin** du Boulevard vert (dosage :
+400 px, sauter tard), puis l'**Envol de l'Hermine** (raccourci : trois envols de 340–350 px depuis des
+tapis verts +240 dont deux passerelles-tapis `oneWay` `ledge: true` perchées au-dessus d'une combe ;
+chemin sûr dans la combe : tapis rouges −170 et trois ressauts sans élan). Palette `station`.
+Étiquette « **Bien engagé** ».
+
 ## 4. Thèmes
 
 Le décor est **100 % procédural** (dégradé de ciel, crêtes, sapins, sol, ronces) : un thème
@@ -497,6 +545,9 @@ aucun autre niveau ne change).
 `nuages` (niv. 23, balcon d'estive au lever du soleil au-dessus d'une mer de nuages : ciel indigo → rose → or,
 sommets violets, `ridge2` blanc rosé = la mer de nuages au loin, herbe rase dorée, `fog` violet sombre pour
 que les ravins restent lisibles — un `fog` clair faisait passer les trous pour des blocs ; aucune clé facultative).
+`station` (niv. 24, front de neige d'une petite station des Pyrénées à l'heure bleue : ciel bleu nuit qui
+s'embrase d'orange à l'horizon, neige damée bleutée (`grass` presque blanc), sapins sombres ; les bandes
+noires des tapis et leurs chevrons verts / rouges ressortent sur la neige claire ; aucune clé facultative).
 
 Clés **facultatives** (décor seul, aucun effet de jeu ; utilisées par `nuit`, à mettre sur toute
 palette sombre) : `rim` (couleur du liseré clair sur le dessus et les bords des sols et passerelles,
@@ -599,6 +650,9 @@ chute, un humain peut passer.
    étape 3c, modèle distinct des plongeons descendants du N°21 et de la Voie des Souffleurs).
    N°23 classique (Belvédère des Brebis Somnambules, 23/11, raccourci « Sauts du Bélier », rocs en
    **montée**) → **le N°24 DOIT être à mécaniques**.
+   N°24 à mécaniques (Station des Hermines Étourdies, tapis roulants, §3k, 30/11, raccourci « Envol de
+   l'Hermine ») → **le N°25 DOIT être classique** (avec un raccourci risqué, étape 3c, et un passage clé de
+   forme variée : rythme irrégulier, descente, plafond bas ou sol alterné).
 3c. **Raccourci risqué pour les classiques** (revue du 27/10, règle à appliquer à **tous les futurs
    niveaux classiques**, N°17, 19, 21…) : sur un classique, le pilote auto ne ralentit jamais (temps ≈
    distance / 352 px/s) et un humain attentif le suit à 3 % près, donc l'or (plancher auto × 1,03) tombe
@@ -894,6 +948,10 @@ reste, à traiter au prochain passage sur ce sentier (ou via `acceptedWarnings` 
   branches dans la boucle et `simRunner`, dessin `drawGeyser`, `getState().geysers`, raccourci
   `kind: "geyser"`. Niveaux sans geyser : inchangés (N°1–21 : mêmes palettes, mêmes temps `auto`
   attendus ; le rendu et la physique sont gardés par `geysers.length` et des clés facultatives).
+* **v11 (30/11)** : tapis roulants (`tapis` / `tapisFou`, champ `belt` d'un sol, §3k) — `beltAt` /
+  `beltVel`, liste `belts`, état `e.beltV`, terme de bande dans la boucle et `simRunner` (garde-fous de
+  l'IA limités aux niveaux à tapis), dessin `drawBelt`, `getState().beltV`. Niveaux sans tapis : inchangés
+  (N°1–23 : `belts` vide, playtest auto identique).
 * `assets/routes-x3PbsDEU.css` : URLs des polices relatives. `custom.css` : liste de niveaux
   défilante, badge, bouton ↓, médailles (disques CSS, sans emoji).
 * Médailles (revue du 20/10) : `medalTargets` / `medalOf` / `medalNext` dans `assets/game.js` lisent
@@ -902,7 +960,7 @@ reste, à traiter au prochain passage sur ce sentier (ou via `acceptedWarnings` 
   `finishTime` (temps d'arrivée exact du joueur), utilisé par `tools/playtest.mjs` et `tools/medals.mjs`.
 * Supprimés : `extensions.js` de grok.com, manifeste `/__grok/…`.
 
-## 8. Courbe de difficulté (niveaux 1–23)
+## 8. Courbe de difficulté (niveaux 1–24)
 
 | N° | Niveau | Étiquette | Longueur | Ravins | Ronces | Mécaniques v2 | Rivaux (vitesse) | Pilote auto |
 |---|---|---|---|---|---|---|---|---|
@@ -929,6 +987,7 @@ reste, à traiter au prochain passage sur ce sentier (ou via `acceptedWarnings` 
 | 21 | Le Mélézin des Écureuils Distraits | Haute futaie | 1330 m | 23 (dont 7 trous des Souches, 3 ravines des Plongeons) | 5 | — (classique ; passage clé : les **Souches de l'Écureuil**, 6 souches de 110 → 80 px, trous de 160 px ; **Plongeons de l'Écureuil**, 3 raccourcis risqués en descente ; 2 panneaux) | 1 / 0.93 / 0.86 | 39,3 s (chemin sûr) ; 37,8 s par les raccourcis |
 | 22 | Les Sources des Bouquetins Ébouillantés | Bien engagé | 1520 m | 8 geysers (apprentissage, ravin, Chœur ×3, Voie des Souffleurs ×3) | 4 | **8 geysers** (mécanique v10) ; **Chœur des Bouquetins** (3 jets enchaînés) ; **Voie des Souffleurs**, 4 raccourcis (1 saut + 3 `kind: "geyser"`) ; 4 panneaux | 1 / 0.93 / 0.86 | 49,8 s (chemin sûr) ; 47,2 s par les raccourcis |
 | 23 | Le Belvédère des Brebis Somnambules | Mer de nuages | 1340 m | 27 (dont 7 trous de l'Escalier, 3 ruisseaux des Sauts, 3 du Pas des Brebis) | 5 | — (classique ; passage clé : l'**Escalier des Nuages**, 6 marches qui montent de 40 px, 140 → 90 px avec palier de repos, trous variés 120–185 px (revue Boss 23/11) ; **Sauts du Bélier**, 3 raccourcis risqués en montée ; **Pas des Brebis Endormies**, 2 rocs de 100 px, trous de 175 px ; 2 panneaux) | 1 / 0.93 / 0.86 | 39,6 s (chemin sûr) ; 37,9 s par les raccourcis |
+| 24 | La Station des Hermines Étourdies | Bien engagé | 1510 m | 14 (dont 4 sauts de tapis vert, 3 farceurs, le **Grand Ravin** de 400 px, 2 dans la combe) | 3 | **17 tapis roulants** (mécanique v11 : 6 verts dont 2 passerelles-tapis, 8 rouges, 3 farceurs) ; passage clé : les **Tapis Farceurs** ; dosage : le **Grand Ravin** (400 px, sauter tard) ; **Envol de l'Hermine**, 3 raccourcis depuis des tapis verts ; 5 panneaux | 1 / 0.93 / 0.86 | 47,4 s (chemin sûr) ; 42,7 s par les raccourcis |
 
 Médailles **calibrées le 21/10** (N°11 : le 22/10 ; argent des N°4, 5, 6, 7, 9 recalibré le 22/10 ; N°1–4, 9, 12 : le 23/10, règle argent ≥ or × 1,08)
 (`tools/medals.mjs --calibrate --trials 40`, §6 étape 5b) ; pourcentages ci-dessous sur 20 essais
@@ -959,6 +1018,7 @@ par profil (essais ratés comptés sans médaille), sauf N°4, 5, 6, 7, 9 et 11 
 | 21 | Le Mélézin des Écureuils Distraits | 39,3 s *(raccourcis : 37,8 s)* | 39 s *(exige les Plongeons)* | 42,5 s | 46,3 s | 35 % / 73 % / 88 % | 0 % / 10 % / 33 % |
 | 22 | Les Sources des Bouquetins Ébouillantés | 49,8 s *(raccourcis : 47,2 s)* | 49,2 s *(exige la Voie des Souffleurs)* | 53,2 s | 57,2 s | 33 % / 70 % / 88 % | 8 % / 30 % / 38 % |
 | 23 | Le Belvédère des Brebis Somnambules | 39,6 s *(raccourcis : 37,9 s)* | 39,1 s *(exige les Sauts du Bélier)* | 42,3 s | 45,5 s | 40 % / 85 % / 93 % | 3 % / 13 % / 33 % |
+| 24 | La Station des Hermines Étourdies | 47,4 s *(raccourcis : 42,7 s)* | 47,3 s *(exige l'Envol de l'Hermine)* | 51,1 s | 60,1 s | 33 % / 80 % / 98 % | 3 % / 5 % / 33 % |
 
 **Tableau à jour au 24/10** (40 essais par profil pour tous les niveaux, pilote du 23/10). Recalibrage
 du 24/10 (règle **or ≥ auto × 1,03**, cible or attentif 30–50 %) : N°1–7, 9, 11, 12, 13. Les N°8 et 10
@@ -1308,6 +1368,25 @@ bronze à **55,7 s = 1,41 × auto** (N°21 : 1,18) et 13 s entre argent et bronz
    3,2 s) ; attentif 40 / 85 / 93 % ; pressé 3 / 13 / 33 %, sans ⚠. Avertissements « écart / montée 40 avec
    écart » du nouvel escalier et du Pas des Brebis acceptés (`acceptedWarnings`). N°1–22 inchangés.
 
+**N°24 (30/11, à mécaniques, routine du lundi, finie et publiée le 30/11 après accord d'Othool)** : **La Station
+des Hermines Étourdies** (`station-hermines`), « Bien engagé », 1510 m, palette `station`. Mécanique **inédite v11 :
+les tapis roulants** (§3k). Tapis vert d'apprentissage (+260, ravin 300 px), trois tapis rouges (−140, ravins
+100 px), passage clé des **Tapis Farceurs** (3 farceurs +260 / −140…−150, ravins 290 px au vert seulement),
+slalom rouge / vert, **Grand Ravin** du Boulevard vert, puis l'**Envol de l'Hermine** (raccourci risqué : trois
+envols de 340–350 px depuis des tapis verts +240 ; chemin sûr dans la combe, tapis rouges −170 et ressauts).
+**Revue Boss Bot 30/11** : les tapis verts ne demandaient aucun timing (portée ≈ 469 px pour des ravins de
+290–330 px). Ajout du **Grand Ravin** : tapis vert +260 de 350 px (x 11040–11390) puis ravin de **400 px**
+(portée ≈ 469 px joueur, ≈ 433 px rival 0,86) — il faut sauter dans les ~70 derniers px ou pendant le coyote
+(≈ 0,22 s) ; panneau « Grand ravin : saute au bout ! » ; l'ancien îlot de 260 px est supprimé. Le Grand Ravin
+devient le **premier point chaud** (attentif 6 chutes sur 40 essais, pressé 15) ; fanion 4 avancé de 11960 à
+10650 (juste avant le tapis, 390 px de sol) pour qu'une chute au ravin ne coûte que ≈ 2,5 s. Rivaux 0 chute.
+Résultats (40 essais) : auto **47,4 s**, **42,7 s** par les raccourcis ; attentif **100 % / 0,25** (48,8 s moy.),
+pressé **90 % / 2,38** (65,5 s moy. ; points chauds x≈11800 / 6200 / 8100). Médailles **47,3 / 51,1 / 60,1 s**
+(or < auto : exige l'Envol de l'Hermine ; attentif 33 / 80 / 98 % ; pressé 3 / 5 / 33 %), sans ⚠. L'or est
+plafonné juste sous auto (les essais attentifs du chemin sûr finissent à 47,4–48 s) : seuls les essais par
+les raccourcis (≈ 50 % des essais) peuvent le viser, d'où 33 % et non 40 %. check-levels : 0 erreur,
+14 avertissements connus, aucun nouveau non justifié. N°1–23 inchangés. **Prochain niveau (N°25) : classique.**
+
 ### Pilote « humain » (`tools/playtest.mjs --human`)
 
 Même cerveau que l'autopilote (simulation exacte de la physique), rendu imprécis :
@@ -1405,6 +1484,7 @@ recul si immobile — §7)**, **40 essais** par niveau et par profil (graines 1�
 | 19 | Le Canyon des Mouflons Rigolards | Canyon | 100 % | 0,13 | 39,2 s | 88 % | 2,60 | 51,8 s |
 | 20 | La Coulée des Salamandres Pressées | Bien engagé | 100 % | 0,03 | 48,9 s | 93 % | 2,70 | 66,3 s |
 | 22 | Les Sources des Bouquetins Ébouillantés | Bien engagé | 100 % | 0,13 | 51,2 s | 98 % | 1,50 | 61,0 s |
+| 24 | La Station des Hermines Étourdies | Bien engagé | 100 % | 0,25 | 48,8 s | 90 % | 2,38 | 65,5 s |
 
 Ces chiffres **remplacent** ceux des tableaux ci-dessus (19/10, 21/10), mesurés avec l'ancien pilote
 (fenêtre tronquée, visée au milieu) : l'attentif est presque parfait partout (0,0–0,6 chute) et le

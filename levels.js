@@ -180,6 +180,22 @@ export const geyser = (x, w, y, period = 4.4, on = 0.24, phase = 0, warn = 0.8, 
   x, w, y, period, on, phase, warn, boost, push,
 });
 
+// ---- Mécanique v11 ---------------------------------------------------------
+// tapis(x, w, y, belt) : TAPIS ROULANT (comme ceux des fronts de neige) — sol plein p(x, w, y) dont la
+//   bande de caoutchouc du dessus défile à `belt` px/s : > 0 elle POUSSE vers la droite (chevrons
+//   verts), < 0 elle RECULE (chevrons rouges). Au sol dessus, on court à 352 + belt (on est emporté
+//   si on lâche la direction) ; en sautant (ou en quittant le bord) on GARDE la vitesse de la bande
+//   jusqu'à la réception : saut beaucoup plus long depuis un vert (+260 → ≈ 470 px au lieu de 280),
+//   beaucoup plus court depuis un rouge (−140 → ≈ 180 px). À mettre dans `solids` (LEVELS.md §3k).
+export const tapis = (x, w, y, belt) => ({ ...p(x, w, y), belt });
+// tapisFou(x, w, y, fwd=180, back=-140, period=4.4, on=0.55, phase=0, warn=0.8) : TAPIS FARCEUR —
+//   tapis réversible : il pousse (`fwd`, chevrons verts) pendant la fraction `on` du cycle de `period` s
+//   (décalé par `phase`), puis recule (`back`, chevrons rouges) ; pendant les `warn` s qui précèdent
+//   chaque inversion, les chevrons clignotent en jaune. Plots jaunes et noirs aux deux bouts.
+export const tapisFou = (x, w, y, fwd = 180, back = -140, period = 4.4, on = 0.55, phase = 0, warn = 0.8) => ({
+  ...p(x, w, y), belt: { fwd, back, period, on, phase, warn },
+});
+
 // ---- Palettes supplémentaires -----------------------------------------
 // Thèmes intégrés au bundle : "forest", "ridge", "col".
 // On peut en ajouter ici (toutes les clés sont obligatoires) : le décor est
@@ -469,6 +485,20 @@ export const THEMES = {
     rock: "#c9bab2", rockDark: "#837570",
     thorn: "#3a2c30", leaf: "#5d7444", berry: "#d4573f",
     fog: "#262038",
+  },
+  station: {
+    // Niveau 24 : front de neige d'une petite station des Pyrénées à l'heure bleue (ciel bleu nuit
+    // qui s'embrase d'orange à l'horizon, neige damée bleutée, sapins sombres) ; les bandes noires
+    // des tapis roulants et leurs chevrons verts / rouges ressortent sur la neige claire.
+    skyTop: "#1a2350", skyMid: "#4b5d9e", skyBot: "#f0a873",
+    ridge: "#2e3a66", ridge2: "#8a97c4",
+    pine: "#16242e", pine2: "#2c4450",
+    dirt: "#6f7f9c", dirtDark: "#465473",
+    grass: "#f4f7ff", grassDark: "#b9c6e6",
+    wood: "#8a5a3a", woodDark: "#55382a",
+    rock: "#9aa2b4", rockDark: "#5d6478",
+    thorn: "#20243a", leaf: "#3d5560", berry: "#ff8a3d",
+    fog: "#121a35",
   },
 };
 
@@ -2544,6 +2574,130 @@ LEVELS.push((() => {
       { match: "ground@8375→ground@8420: marche montante sans trou (90 px)", reason: "Marche voulue du chemin sûr des Sauts du Bélier (ressaut sur place) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
       { match: "ground@8785→ground@8830: marche montante sans trou (90 px)", reason: "Marche voulue du chemin sûr des Sauts du Bélier (ressaut sur place) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
       { match: "ground@9195→ground@9240: marche montante sans trou (90 px)", reason: "Marche voulue du chemin sûr des Sauts du Bélier (ressaut sur place) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+    ],
+  };
+})());
+
+// ---------------------------------------------------------------------
+// NIVEAU 24 — La Station des Hermines Étourdies (routine du lundi 30/11)
+// Niveau À MÉCANIQUES (règle d'alternance, après le N°23 classique) — mécanique INÉDITE v11 : les
+// TAPIS ROULANTS du front de neige (`tapis()`, LEVELS.md §3k). La bande pousse (chevrons VERTS) ou
+// recule (chevrons ROUGES) ; on garde sa vitesse en sautant : depuis un vert on vole ≈ 470 px (ravins
+// trop larges pour un saut normal), depuis un rouge à peine 180 px (il faut doser des petits sauts).
+// Annoncés par un panneau, des chevrons qui défilent et des rouleaux aux bouts. Passage clé : les
+// TAPIS FARCEURS (`tapisFou()`), tapis réversibles qui passent du vert au rouge en cycle (chevrons
+// jaunes clignotants avant l'inversion) : on n'y franchit le ravin qu'au vert. Dosage (revue Boss Bot
+// du 30/11) : le GRAND RAVIN du Boulevard vert (400 px) ne passe qu'en sautant TARD, au bout du tapis
+// (fenêtre ≈ 0,22 s, coyote compris). Palette `station`.
+// Le N°25 DEVRA être classique (avec un raccourci risqué, modèle distinct des Sauts du Bélier).
+// ---------------------------------------------------------------------
+LEVELS.push((() => {
+  const id = "station-hermines", c = v(id);
+  // Mise en jambes
+  c.line(160, 330, 370, 3); c.arc(990, 1110, 300, 3, 40); c.line(1180, 1360, 330, 3); c.arc(1740, 1860, 330, 3, 40);
+  // Premier tapis vert : balises le long de la bande puis arc du grand saut
+  c.line(2200, 2560, 370, 4); c.arc(2620, 2980, 300, 5, 90);
+  c.line(3000, 3100, 370, 2);
+  // Tapis rouges : petits arcs
+  c.line(3700, 3960, 370, 3); c.arc(4010, 4110, 340, 3, 30); c.arc(4410, 4510, 340, 3, 30); c.arc(4770, 4870, 340, 3, 30);
+  // Tapis farceurs
+  c.line(5560, 5860, 370, 3); c.arc(5930, 6260, 300, 5, 90);
+  c.line(6520, 6820, 370, 3); c.arc(6880, 7210, 300, 5, 90);
+  c.line(7460, 7750, 370, 3); c.arc(7810, 8140, 300, 5, 90);
+  // Slalom rouge / vert
+  c.line(8180, 8480, 370, 3); c.arc(9060, 9150, 300, 3, 30); c.arc(9450, 9800, 260, 5, 90);
+  c.arc(10230, 10330, 340, 3, 30); c.arc(10540, 10660, 330, 3, 40);
+  // Boulevard vert + îlot
+  c.line(11080, 11330, 370, 3); c.arc(11430, 11750, 290, 5, 90);
+  c.line(11880, 12140, 370, 4);
+  // Envol de l'Hermine : balises sur la trajectoire du raccourci, et dans la combe
+  c.line(12680, 12900, 370, 3); c.arc(12960, 13260, 330, 5, 90); c.line(13320, 13500, 370, 2); c.arc(13570, 13870, 330, 5, 90);
+  c.line(13930, 14110, 370, 2); c.arc(14180, 14480, 330, 5, 90);
+  c.line(13000, 13300, 530, 3); c.line(13900, 14200, 530, 3);
+  c.line(14540, 14700, 370, 2); c.arc(14770, 14890, 330, 3, 40); c.line(15000, 15200, 370, 3);
+  return {
+    id, name: "La Station des Hermines Étourdies",
+    blurb: "Tapis roulants du front de neige : le vert te propulse, le rouge te freine. Saute au bon moment !",
+    difficulty: "Bien engagé", theme: "station",
+    width: 15520, floor: 440, spawnX: 60,
+    solids: [
+      // Départ sur la neige damée, mise en jambes classique
+      p(0, 1000, 440), h(680, 440),
+      p(1100, 640, 400),
+      p(1860, 300, 440),
+      // Apprentissage : un tapis vert (+260) mène à un ravin de 300 px (plus long qu'un saut normal
+      // sans tapis, ≈ 280 px ; portée ≈ 470 px depuis la bande : large marge) — on garde l'élan de la bande et on vole par-dessus.
+      tapis(2160, 440, 440, 260),
+      p(2900, 750, 440),
+      // Tapis rouges (−140) : on avance au ralenti et les sauts sont courts (≈ 180 px) ; ravins de 100 px.
+      tapis(3650, 360, 440, -140),
+      tapis(4110, 300, 440, -140),
+      tapis(4510, 260, 440, -140),
+      p(4870, 620, 440),
+      // Passage clé — les TAPIS FARCEURS : vert / rouge en cycle, ravin de 330 px franchissable au vert
+      // seulement ; un sol d'attente de 220 px avant chaque tapis (au rouge, la bande y ramène).
+      tapisFou(5490, 420, 440, 260, -140, 4.4, 0.55, 0.0, 0.8),
+      p(6200, 260, 440),
+      tapisFou(6460, 400, 440, 260, -140, 4.4, 0.55, 0.35, 0.8),
+      p(7150, 260, 440),
+      tapisFou(7410, 380, 440, 260, -150, 3.8, 0.5, 0.7, 0.7),
+      p(8080, 680, 440),
+      // Slalom : rouge → petit saut montant → vert → grand saut descendant → rouge → ravin court
+      tapis(8760, 300, 440, -140),
+      tapis(9150, 280, 400, 240),
+      p(9760, 210, 440),
+      tapis(9970, 260, 440, -140),
+      p(10330, 710, 440),
+      // DOSAGE — le GRAND RAVIN du Boulevard vert (revue Boss Bot du 30/11) : tapis vert +260, ravin de
+      // 400 px. Portée ≈ 470 px depuis le bout de la bande (rival le plus lent 0,86 : ≈ 433 px) : il faut
+      // sauter dans les ~70 derniers px du tapis ou pendant le coyote (≈ 0,22 s à 612 px/s). Trop tôt :
+      // on retombe dans le ravin. Annoncé par le panneau « Grand ravin : saute au bout ».
+      tapis(11040, 350, 440, 260),
+      p(11790, 850, 440),
+      // L'ENVOL DE L'HERMINE (raccourci risqué, LEVELS.md §6 étape 3c / §3k) : un tapis vert (+240) au
+      // bord de la combe. Chemin sûr : on se laisse tomber dans la combe (160 px plus bas), trois tapis
+      // ROUGES qui freinent fort (−170), puis trois ressauts sans élan. Raccourci : sauter au bout du tapis vert
+      // (340 px) sur une passerelle-tapis verte perchée au-dessus de la combe, puis encore deux fois
+      // (350 px) jusqu'au sol d'arrivée. Trop tôt ou trop court : on retombe dans la combe (temps perdu).
+      tapis(12640, 300, 440, 240),
+      tapis(12940, 420, 600, -170),
+      tapis(13450, 300, 600, -170),
+      p(13750, 120, 600),
+      tapis(13870, 310, 600, -170),
+      p(14270, 90, 600),
+      p(14360, 70, 540),
+      p(14430, 70, 490),
+      { ...tapis(13280, 260, 440, 240), h: 18, oneWay: true, ledge: true },
+      { ...tapis(13890, 260, 440, 240), h: 18, oneWay: true, ledge: true },
+      p(14500, 1020, 440),
+    ],
+    hazards: [
+      _(1400, 64, 400),
+      _(10560, 64, 440),
+      _(14800, 64, 440),
+    ],
+    signs: [
+      panneau(480, 440, "Tapis : vert pousse|rouge freine"),
+      panneau(3250, 440, "Tapis rouge :|petits sauts"),
+      panneau(5150, 440, "Tapis farceurs :|attends le vert"),
+      panneau(10900, 440, "Grand ravin :|saute au bout !"),
+      panneau(12300, 440, "Raccourci risqué :|envol de l'hermine"),
+    ],
+    // Raccourcis risqués : trois envols depuis des tapis verts (340, 350, 350 px, au-delà d'un saut normal).
+    shortcuts: [
+      { name: "Envol de l'Hermine 1", from: 12640, to: 12940, y: 440, land: 13280, landY: 440 },
+      { name: "Envol de l'Hermine 2", from: 13280, to: 13540, y: 440, land: 13890, landY: 440 },
+      { name: "Envol de l'Hermine 3", from: 13890, to: 14150, y: 440, land: 14500, landY: 440 },
+    ],
+    coins: c.list,
+    checkpoints: [y(id, 2950, 440, 1), y(id, 4890, 440, 2), y(id, 8140, 440, 3), y(id, 10650, 440, 4)],
+    finishX: 15100,
+    rivals: [{ speed: 1.0 }, { speed: 0.93 }, { speed: 0.86 }],
+    medals: { auto: 47.4, autoShort: 42.7, gold: 47.3, silver: 51.1, bronze: 60.1 }, // tools/medals.mjs --calibrate (40 essais attentifs : or 33 %, argent 80 %, bronze 98 % ; pressés : or 3 %, argent 5 %, bronze 33 %)
+    acceptedWarnings: [
+      { match: "ground@14270→ground@14360: marche montante sans trou (60 px)", reason: "1er des trois ressauts sans élan de la combe sous l'Envol de l'Hermine (chemin sûr) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@14360→ground@14430: marche montante sans trou (50 px)", reason: "2e ressaut sans élan de la combe sous l'Envol de l'Hermine (chemin sûr) — temps gagné par le raccourci ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@14430→ground@14500: marche montante sans trou (50 px)", reason: "3e ressaut sans élan de la combe sous l'Envol de l'Hermine (chemin sûr) — temps gagné par le raccourci ; pilote auto et rivaux 0 chute au playtest." },
     ],
   };
 })());
