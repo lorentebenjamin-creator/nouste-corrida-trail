@@ -904,6 +904,9 @@ acceptedMedalWarnings: [
 balise visuelle ≈ 11 px de rayon. Ne pas laisser une balise chevaucher le texte. Les niveaux déjà
 publiés qui déclenchent l'avertissement ne sont **pas** retouchés a posteriori : l'avertissement
 reste, à traiter au prochain passage sur ce sentier (ou via `acceptedWarnings` si voulu).
+*Mise à jour 7/12 (revue Boss Bot, demande d'Othool)* : les 14 avertissements des N°10 et 12–15 ont été
+traités en déplaçant les balises (plus petit décalage qui dégage la planche, souvent 18 px vers le bas,
+sous la planche) ; check-levels est à **0 avertissement non justifié**.
 
 
 ## 7. Ce qui a été modifié par rapport au bundle d'origine
@@ -1428,6 +1431,18 @@ attentives avec 41,8 s / sans 43,6 s. Médailles **42,3 / 45,7 / 49,1 s** (atten
 classement Supabase répondait **526** (erreur Cloudflare/SSL côté Supabase, sans en-tête CORS), ce qui ajoutait
 une erreur console étrangère au jeu à tous les niveaux ; `?classement=0` désactive le classement (aucun appel
 réseau) sans rien changer d'autre. **Prochain niveau (N°26) : à mécaniques.**
+
+**Revue Boss Bot 7/12 : balises éloignées des panneaux** (branche `balises-panneaux`, à publier après accord
+d'Othool) : les 14 avertissements « balise trop proche d'un panneau » des N°10 et 12–15 (présents depuis le
+28/10) sont supprimés en déplaçant **14 balises**, du plus petit décalage qui dégage la planche (ids de
+balises et de niveaux inchangés, géométrie, panneaux et médailles inchangés) :
+N°10 panneau @8800 : balise (8770, 330) → (8770, 316), au-dessus de la planche ; (8920, 370) → (8922, 370).
+N°12 panneau @2330 : (2280, 370) → (2280, 388), sous la planche ; (2440, 370) → (2452, 370). Panneau @4560 :
+(4520, 370) et (4660, 370) → y = 388.
+N°13 panneau @3470 : (3440, 100) → (3440, 66), au-dessus ; (3460, 120) et (3540, 120) → y = 138, sous la planche.
+N°14 panneau @2230 : (2200, 370) → (2200, 388) ; panneau @7000 : (6900, 370) et (7060, 370) → y = 388.
+N°15 panneau @2950 : (2850, 370) et (3000, 370) → y = 388.
+Aucun avertissement accepté ajouté. Toutes ces balises restent au-dessus d'un sol (aucun vide).
 
 ### Pilote « humain » (`tools/playtest.mjs --human`)
 
