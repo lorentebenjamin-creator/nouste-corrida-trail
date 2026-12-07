@@ -156,7 +156,9 @@ LEVELS.forEach((L, idx) => {
       if (!q || ![q.from, q.to, q.y, q.land, q.landY].every((x) => typeof x === "number" && isFinite(x)) || !(q.from < q.to && q.to < q.land)) { err(tag, `${nm} : from < to < land et y, landY numériques requis`); continue; }
       // Revue 2/11 : un pad de raccourci peut être un sol `ground` OU une croûte de lave (`plank`+`crumb`)
       // — la Ligne des Braises du N°20 exploite la croûte elle-même comme appui du raccourci.
-      const isScPad = (sd) => !sd.move && (sd.kind === "ground" || (sd.kind === "plank" && sd.crumb));
+      // N°25 (7/12) : ou une passerelle FIXE ordinaire (`m`, ni mobile, ni amanite, ni tapis, ni motte) —
+      // les Planches du Contrebandier enchaînent bloc → planche → planche → bloc.
+      const isScPad = (sd) => !sd.move && (sd.kind === "ground" || (sd.kind === "plank" && (sd.crumb || (!sd.bounce && !sd.sink && sd.belt == null))));
       if (!L.solids.some((sd) => isScPad(sd) && sd.y === q.y && sd.x === q.from && sd.x + sd.w === q.to)) err(tag, `${nm} : pas de sol de dessus y=${q.y} de ${q.from} à ${q.to} (rocher de départ)`);
       if (!L.solids.some((sd) => isScPad(sd) && sd.y === q.landY && sd.x === q.land)) err(tag, `${nm} : pas de sol de dessus y=${q.landY} commençant en ${q.land} (rocher d'arrivée)`);
       // v11 : depuis un tapis vert, la bande allonge le saut (portée joueur − 30 px de marge)

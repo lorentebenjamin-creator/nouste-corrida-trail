@@ -548,6 +548,9 @@ que les ravins restent lisibles — un `fog` clair faisait passer les trous pour
 `station` (niv. 24, front de neige d'une petite station des Pyrénées à l'heure bleue : ciel bleu nuit qui
 s'embrase d'orange à l'horizon, neige damée bleutée (`grass` presque blanc), sapins sombres ; les bandes
 noires des tapis et leurs chevrons verts / rouges ressortent sur la neige claire ; aucune clé facultative).
+`chaos` (niv. 25, chaos de granit d'une haute vallée juste après l'orage : ciel ardoise qui se déchire sur une
+bande de soleil doré, sommets gris mouillés, granit gris clair, mousse vert vif, pins à crochets sombres ;
+`fog` bleu nuit pour que les trous entre les blocs restent lisibles ; aucune clé facultative).
 
 Clés **facultatives** (décor seul, aucun effet de jeu ; utilisées par `nuit`, à mettre sur toute
 palette sombre) : `rim` (couleur du liseré clair sur le dessus et les bords des sols et passerelles,
@@ -653,6 +656,8 @@ chute, un humain peut passer.
    N°24 à mécaniques (Station des Hermines Étourdies, tapis roulants, §3k, 30/11, raccourci « Envol de
    l'Hermine ») → **le N°25 DOIT être classique** (avec un raccourci risqué, étape 3c, et un passage clé de
    forme variée : rythme irrégulier, descente, plafond bas ou sol alterné).
+   N°25 classique (Chaos des Blaireaux Ronchons, 7/12, passage clé « Chaos des Blocs » à sol alterné et rythme
+   irrégulier, raccourci « Planches du Contrebandier ») → **le N°26 DOIT être à mécaniques**.
 3c. **Raccourci risqué pour les classiques** (revue du 27/10, règle à appliquer à **tous les futurs
    niveaux classiques**, N°17, 19, 21…) : sur un classique, le pilote auto ne ralentit jamais (temps ≈
    distance / 352 px/s) et un humain attentif le suit à 3 % près, donc l'or (plancher auto × 1,03) tombe
@@ -695,6 +700,13 @@ chute, un humain peut passer.
      Souffleurs » enchaîne des lancers de geyser sur des évents perchés (`kind: "geyser"`).
      Le N°23 « Sauts du Bélier » saute de roc en roc **en montée** (+30 px, 260 px bord à bord ;
      chemin sûr : creux, marche, ressaut de 90 px).
+     Le N°25 « Planches du Contrebandier » : on reste **en haut** en enchaînant de vieilles **planches fixes
+     étroites** (`m`, 75 px) perchées au-dessus de trois combes (bloc → planche → planche → bloc), sauts de
+     260 px bord à bord sans s'arrêter ; chemin sûr par le fond de combe (dalle 570, ruisseau, trois marches
+     de 45 px collées : +90 / +90 / +80). Depuis le 7/12, `check-levels` accepte une **passerelle fixe
+     ordinaire** (`m`, ni mobile, ni amanite, ni tapis, ni motte) comme appui ou arrivée de raccourci ; le
+     moteur n'a pas changé (`shortcutAt` ne regarde que `y` et `from…to`). Les planches sont à 260 px
+     au-dessus du fond de combe : un saut depuis le fond (apex 137 px) ne peut pas s'y poser.
      À chaque nouveau niveau à raccourci, choisir un modèle distinct du précédent.
    **À faire pour les classiques existants** (non modifiés le 27/10, or attentif trop généreux) :
    * **N°11 Névé des Marmottes** (or 73 % attentif) : remplacer les ponts de neige (passerelles au-dessus
@@ -960,7 +972,7 @@ reste, à traiter au prochain passage sur ce sentier (ou via `acceptedWarnings` 
   `finishTime` (temps d'arrivée exact du joueur), utilisé par `tools/playtest.mjs` et `tools/medals.mjs`.
 * Supprimés : `extensions.js` de grok.com, manifeste `/__grok/…`.
 
-## 8. Courbe de difficulté (niveaux 1–24)
+## 8. Courbe de difficulté (niveaux 1–25)
 
 | N° | Niveau | Étiquette | Longueur | Ravins | Ronces | Mécaniques v2 | Rivaux (vitesse) | Pilote auto |
 |---|---|---|---|---|---|---|---|---|
@@ -988,6 +1000,7 @@ reste, à traiter au prochain passage sur ce sentier (ou via `acceptedWarnings` 
 | 22 | Les Sources des Bouquetins Ébouillantés | Bien engagé | 1520 m | 8 geysers (apprentissage, ravin, Chœur ×3, Voie des Souffleurs ×3) | 4 | **8 geysers** (mécanique v10) ; **Chœur des Bouquetins** (3 jets enchaînés) ; **Voie des Souffleurs**, 4 raccourcis (1 saut + 3 `kind: "geyser"`) ; 4 panneaux | 1 / 0.93 / 0.86 | 49,8 s (chemin sûr) ; 47,2 s par les raccourcis |
 | 23 | Le Belvédère des Brebis Somnambules | Mer de nuages | 1340 m | 27 (dont 7 trous de l'Escalier, 3 ruisseaux des Sauts, 3 du Pas des Brebis) | 5 | — (classique ; passage clé : l'**Escalier des Nuages**, 6 marches qui montent de 40 px, 140 → 90 px avec palier de repos, trous variés 120–185 px (revue Boss 23/11) ; **Sauts du Bélier**, 3 raccourcis risqués en montée ; **Pas des Brebis Endormies**, 2 rocs de 100 px, trous de 175 px ; 2 panneaux) | 1 / 0.93 / 0.86 | 39,6 s (chemin sûr) ; 37,9 s par les raccourcis |
 | 24 | La Station des Hermines Étourdies | Bien engagé | 1510 m | 14 (dont 4 sauts de tapis vert, 3 farceurs, le **Grand Ravin** de 400 px, 2 dans la combe) | 3 | **17 tapis roulants** (mécanique v11 : 6 verts dont 2 passerelles-tapis, 8 rouges, 3 farceurs) ; passage clé : les **Tapis Farceurs** ; dosage : le **Grand Ravin** (400 px, sauter tard) ; **Envol de l'Hermine**, 3 raccourcis depuis des tapis verts ; 5 panneaux | 1 / 0.93 / 0.86 | 47,4 s (chemin sûr) ; 42,7 s par les raccourcis |
+| 25 | Le Chaos des Blaireaux Ronchons | Chaos | 1413 m | 26 (dont 10 trous du Chaos des Blocs, 3 ruisseaux de combe, 4 des Dents) | 5 | — (classique ; passage clé : le **Chaos des Blocs**, 10 blocs à sol alterné haut / bas, largeurs 80–300 px et trous 70–175 px tous différents ; **Planches du Contrebandier**, 8 raccourcis risqués sur planches perchées de 75 px (3 combes) ; **Dents du Chaos** en fin de sentier ; 2 panneaux) | 1 / 0.93 / 0.86 | 42,7 s (chemin sûr) ; 39,9 s par les raccourcis |
 
 Médailles **calibrées le 21/10** (N°11 : le 22/10 ; argent des N°4, 5, 6, 7, 9 recalibré le 22/10 ; N°1–4, 9, 12 : le 23/10, règle argent ≥ or × 1,08)
 (`tools/medals.mjs --calibrate --trials 40`, §6 étape 5b) ; pourcentages ci-dessous sur 20 essais
@@ -1019,6 +1032,7 @@ par profil (essais ratés comptés sans médaille), sauf N°4, 5, 6, 7, 9 et 11 
 | 22 | Les Sources des Bouquetins Ébouillantés | 49,8 s *(raccourcis : 47,2 s)* | 49,2 s *(exige la Voie des Souffleurs)* | 53,2 s | 57,2 s | 33 % / 70 % / 88 % | 8 % / 30 % / 38 % |
 | 23 | Le Belvédère des Brebis Somnambules | 39,6 s *(raccourcis : 37,9 s)* | 39,1 s *(exige les Sauts du Bélier)* | 42,3 s | 45,5 s | 40 % / 85 % / 93 % | 3 % / 13 % / 33 % |
 | 24 | La Station des Hermines Étourdies | 47,4 s *(raccourcis : 42,7 s)* | 47,3 s *(exige l'Envol de l'Hermine)* | 51,1 s | 60,1 s | 33 % / 80 % / 98 % | 3 % / 5 % / 33 % |
+| 25 | Le Chaos des Blaireaux Ronchons | 42,7 s *(raccourcis : 39,9 s)* | 42,3 s *(exige les Planches du Contrebandier)* | 45,7 s | 49,1 s | 40 % / 85 % / 88 % | 3 % / 20 % / 33 % |
 
 **Tableau à jour au 24/10** (40 essais par profil pour tous les niveaux, pilote du 23/10). Recalibrage
 du 24/10 (règle **or ≥ auto × 1,03**, cible or attentif 30–50 %) : N°1–7, 9, 11, 12, 13. Les N°8 et 10
@@ -1386,6 +1400,34 @@ pressé **90 % / 2,38** (65,5 s moy. ; points chauds x≈11800 / 6200 / 8100). M
 plafonné juste sous auto (les essais attentifs du chemin sûr finissent à 47,4–48 s) : seuls les essais par
 les raccourcis (≈ 50 % des essais) peuvent le viser, d'où 33 % et non 40 %. check-levels : 0 erreur,
 14 avertissements connus, aucun nouveau non justifié. N°1–23 inchangés. **Prochain niveau (N°25) : classique.**
+
+**N°25 (7/12, classique, routine du lundi)** : **Le Chaos des Blaireaux Ronchons** (`chaos-blaireaux`), étiquette
+de caractère « **Chaos** », 1413 m, nouvelle palette `chaos`. Passage clé de **forme nouvelle** (demande du 23/11 :
+pas de suite de plateformes qui rétrécissent au-dessus de trous réguliers) : le **Chaos des Blocs** (x 3250–6440),
+dix blocs de granit à **sol alterné** (350 / 430 / 330 / 440 / 370 / 290 / 440 / 380 / 430 / 340) et à **rythme
+irrégulier** (largeurs 130 / 300 / 95 / 105 / 240 / 90 / 170 / 95 / 80, trous 90 / 170 / 70 / 170 / 125 / 100 / 175 /
+130 / 170 / 115) ; panneau « Chaos des blocs / change de rythme ! ». Difficulté **répartie** : ronce de sortie du
+chaos (x≈6680), ronce au retour (x≈11680), **Dents du Chaos** (trois blocs de 90–95 px, x 12890–13460) puis ronce
+avant l'arche. Raccourci « **Planches du Contrebandier** » (×8, modèle distinct des Sauts du Bélier et de l'Envol
+de l'Hermine, voir étape 3c) sur trois combes. Mise au point (pressé, 40 essais) : premier jet (blocs 120–420 px,
+trous ≤ 160, planches 110 px à 210 px) → pressé 98 % / 1,80, raccourci réussi 98 % attentif ; marches de combe
+larges (120 px) → le chemin sûr ne perdait que 0,2 s (marches de **45 px collées** + fond à 570 : 1,6 s) ;
+planches 75 px à **260 px** bord à bord → raccourci 85 % attentif / 58 % pressé (cible 80–90 / 50–65) ; blocs
+du chaos rétrécis (80–130 px) et trous 170–175 en descente, ronces de seconde moitié → pressé 93 % / 2,23 ; une
+ronce à 110 px de la réception des Dents bloquait le pilote (« bloqué x≈12520 ») : reculée de 170 px. Deux
+combes donnaient l'or à 28 % (plafond auto − 0,1 trop proche des essais par les planches) → **3e combe**
+(une seule planche) : gain auto − autoShort 1,6 → **2,8 s**. Résultats (40 essais) : pilote auto **42,7 s**,
+**39,9 s** par les raccourcis, rivaux 0 chute ; attentif **100 % / 0,20** ; pressé **93 % / 2,23** (N°23 : 93 % /
+2,52 ; chutes réparties : chaos ≈ 0,7, sortie du chaos ≈ 0,4, retour + Dents ≈ 0,6 par essai ; points chauds
+x≈4000 / 6500 / 11600). Raccourci : sauts réussis 117/138 attentif (85 %), 55/95 pressé (58 %) ; médianes
+attentives avec 41,8 s / sans 43,6 s. Médailles **42,3 / 45,7 / 49,1 s** (attentif 40 / 85 / 88 % ; pressé 3 / 20 /
+33 %), sans ⚠. check-levels : 0 erreur, 14 avertissements connus (N°10, 12–15), aucun nouveau non justifié
+(4 trous de 170–175 px en descente du chaos et 9 marches de combe acceptés, `acceptedWarnings`). Outil :
+`check-levels.mjs` accepte une passerelle fixe comme appui de raccourci (étape 3c). N°1–24 inchangés (un bloc
+`LEVELS.push` et une palette ajoutés). Tests locaux lancés avec `?classement=0` dans l'URL : le 7/12 le
+classement Supabase répondait **526** (erreur Cloudflare/SSL côté Supabase, sans en-tête CORS), ce qui ajoutait
+une erreur console étrangère au jeu à tous les niveaux ; `?classement=0` désactive le classement (aucun appel
+réseau) sans rien changer d'autre. **Prochain niveau (N°26) : à mécaniques.**
 
 ### Pilote « humain » (`tools/playtest.mjs --human`)
 

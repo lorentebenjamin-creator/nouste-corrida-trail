@@ -500,6 +500,21 @@ export const THEMES = {
     thorn: "#20243a", leaf: "#3d5560", berry: "#ff8a3d",
     fog: "#121a35",
   },
+  chaos: {
+    // Niveau 25 : chaos de granit d'une haute vallée des Pyrénées en fin d'après-midi, juste après
+    // l'orage (ciel ardoise encore lourd qui se déchire sur une bande de soleil doré, sommets gris
+    // mouillés, blocs de granit gris clair tachés de mousse vert vif, pins à crochets sombres ;
+    // `fog` bleu nuit : ravins entre les blocs bien lisibles). Aucune clé facultative.
+    skyTop: "#38425a", skyMid: "#8c8fa3", skyBot: "#f3c47c",
+    ridge: "#535b6c", ridge2: "#a3a8b6",
+    pine: "#1f2f27", pine2: "#3a5042",
+    dirt: "#86837b", dirtDark: "#55534e",
+    grass: "#86a64e", grassDark: "#5b7838",
+    wood: "#7d5a3c", woodDark: "#503a27",
+    rock: "#c3c0b8", rockDark: "#7c7973",
+    thorn: "#2b2a24", leaf: "#4e6c3a", berry: "#d0483a",
+    fog: "#1b2032",
+  },
 };
 
 
@@ -2698,6 +2713,143 @@ LEVELS.push((() => {
       { match: "ground@14270→ground@14360: marche montante sans trou (60 px)", reason: "1er des trois ressauts sans élan de la combe sous l'Envol de l'Hermine (chemin sûr) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
       { match: "ground@14360→ground@14430: marche montante sans trou (50 px)", reason: "2e ressaut sans élan de la combe sous l'Envol de l'Hermine (chemin sûr) — temps gagné par le raccourci ; pilote auto et rivaux 0 chute au playtest." },
       { match: "ground@14430→ground@14500: marche montante sans trou (50 px)", reason: "3e ressaut sans élan de la combe sous l'Envol de l'Hermine (chemin sûr) — temps gagné par le raccourci ; pilote auto et rivaux 0 chute au playtest." },
+    ],
+  };
+})());
+
+// ---------------------------------------------------------------------
+// NIVEAU 25 — Le Chaos des Blaireaux Ronchons (routine du lundi 7/12)
+// Niveau classique (règle d'alternance, après le N°24 à mécaniques) — nouveauté : le CHAOS DES BLOCS,
+// passage clé à SOL ALTERNÉ et RYTHME IRRÉGULIER : dix blocs de granit qui montent et descendent
+// (haut, bas, haut…) avec des largeurs (120 → 420 px) et des trous (60 → 160 px) qui changent à chaque
+// bloc — on ne peut pas sauter « en cadence » comme sur les Souches (N°21) ou l'Escalier (N°23).
+// Raccourci risqué de modèle INÉDIT : les PLANCHES DU CONTREBANDIER — de vieilles passerelles
+// étroites (75 px) perchées au-dessus de trois combes ; on les enchaîne sans s'arrêter (saut,
+// réception, re-saut aussitôt). Chemin sûr par le fond de la combe (deux ressauts sans élan).
+// Difficulté répartie : mise en jambes, Chaos, ronce de sortie, combes, Dents du Chaos en fin de sentier.
+// Palette `chaos`. Le N°26 DEVRA être à mécaniques.
+// ---------------------------------------------------------------------
+LEVELS.push((() => {
+  const id = "chaos-blaireaux", c = v(id);
+  // Mise en jambes
+  c.line(160, 400, 370, 3); c.line(620, 760, 370, 2); c.arc(830, 990, 320, 3, 40);
+  c.line(1150, 1300, 330, 2); c.arc(1370, 1540, 330, 3, 40); c.line(1800, 1950, 370, 2);
+  c.arc(2010, 2150, 290, 3, 40); c.line(2200, 2420, 290, 3); c.arc(2470, 2650, 300, 3, 40);
+  c.line(2680, 2860, 370, 3);
+  // Chaos des Blocs : un arc par saut (haut / bas)
+  c.arc(3240, 3350, 280, 3, 40); c.arc(3460, 3650, 300, 3, 40); c.line(3680, 3890, 360, 2); c.arc(3930, 4020, 260, 3, 40); c.arc(4095, 4285, 310, 3, 40); c.arc(4370, 4515, 300, 3, 40); c.line(4545, 4695, 300, 2); c.arc(4735, 4855, 220, 3, 40); c.arc(4925, 5120, 310, 3, 40); c.arc(5270, 5420, 310, 3, 40); c.arc(5495, 5685, 300, 3, 40); c.arc(5745, 5880, 270, 3, 40); c.line(5910, 6390, 270, 2);
+  // Sortie du Chaos
+  c.arc(6440, 6590, 300, 3, 40); c.line(6760, 6960, 370, 2); c.arc(7000, 7130, 320, 3, 40);
+  c.line(7150, 7260, 330, 2); c.line(7530, 7610, 330, 2);
+  // Trajectoire des Planches du Contrebandier (combe 1 puis combe 2)
+  c.arc(7970, 8215, 250, 3, 70); c.arc(8305, 8550, 250, 3, 70); c.arc(8640, 8885, 250, 3, 70);
+  c.line(8950, 9150, 240, 3);
+  c.arc(9220, 9465, 250, 3, 70); c.arc(9555, 9800, 250, 3, 70); c.arc(9890, 10135, 250, 3, 70);
+  c.line(10200, 10450, 240, 3);
+  // Combe 3 (une seule planche)
+  c.arc(10530, 10775, 250, 3, 70); c.arc(10865, 11110, 250, 3, 70); c.line(11160, 11400, 240, 3);
+  // Retour vers l'arche, Dents du Chaos
+  c.arc(11450, 11590, 260, 3, 40); c.arc(11660, 11760, 290, 3, 40); c.line(11800, 11930, 310, 2); c.arc(11880, 12040, 320, 3, 40);
+  c.line(12080, 12350, 370, 3);
+  c.arc(12730, 12900, 330, 3, 40); c.arc(12975, 13120, 300, 3, 40); c.arc(13195, 13380, 290, 3, 40);
+  c.arc(13450, 13620, 310, 3, 40); c.line(13710, 13830, 370, 2); c.arc(13860, 13980, 330, 3, 40); c.line(14020, 14070, 370, 2);
+  return {
+    id, name: "Le Chaos des Blaireaux Ronchons",
+    blurb: "Après l'orage, file de bloc en bloc dans le chaos de granit : en haut, en bas, jamais le même rythme — les blaireaux ronchonnent.",
+    difficulty: "Chaos", theme: "chaos",
+    width: 14610, floor: 440, spawnX: 60,
+    solids: [
+      // Départ dans la prairie au pied du chaos
+      p(0, 820, 440),
+      p(940, 420, 400), h(1040, 400),
+      p(1500, 500, 440), g(1640, 440),
+      p(2100, 360, 360),
+      p(2610, 640, 440),
+      // Passage clé : le CHAOS DES BLOCS — sol ALTERNÉ (haut / bas) et rythme IRRÉGULIER : chaque bloc a
+      // sa largeur (100 → 470 px) et chaque trou la sienne (70 → 175 px), montées de 60 à 100 px et
+      // descentes de 50 à 150 px. Pas de cadence possible : il faut lire chaque bloc.
+      p(3340, 130, 350),
+      p(3640, 300, 430),
+      p(4010, 95, 330),
+      p(4275, 105, 440),
+      p(4505, 240, 370),
+      p(4845, 90, 290),
+      p(5110, 170, 440),
+      p(5410, 95, 380),
+      p(5675, 80, 430),
+      p(5870, 570, 340),   // sommet du chaos (fanion 2)
+      // Sortie du chaos : une ronce sur le premier replat
+      p(6570, 420, 440),
+      p(7110, 520, 400),
+      // Les PLANCHES DU CONTREBANDIER (raccourci risqué, LEVELS.md §6 étape 3c) — modèle inédit : on reste en
+      // HAUT en enchaînant de vieilles planches étroites (75 px) perchées à la hauteur des blocs, sans
+      // s'arrêter (sauts de 260 px bord à bord, réception, re-saut aussitôt). Chemin SÛR (pilote auto, rivaux) : on se
+      // laisse tomber dans la combe (dalle 570), saut du ruisseau, deux marches de 45 px (+90, +90) puis +80 :
+      // ressauts sans élan. Saut raté : retombée dans la combe (temps perdu) ou dans le ruisseau.
+      // Combe 1
+      p(7720, 240, 310),
+      m(8220, 310, 75), m(8555, 310, 75),
+      p(7960, 420, 570), p(8450, 350, 570), p(8800, 45, 480), p(8845, 45, 390),   // ruisseau 8380–8450
+      // Combe 2
+      p(8890, 320, 310),
+      m(9470, 310, 75), m(9805, 310, 75),
+      p(9210, 400, 570), p(9680, 370, 570), p(10050, 45, 480), p(10095, 45, 390),   // ruisseau 9610–9680
+      p(10140, 380, 310),
+      // Combe 3 : une seule planche (bloc → planche → bloc), même chemin sûr
+      m(10780, 310, 75),
+      p(10520, 300, 570), p(10890, 135, 570), p(11025, 45, 480), p(11070, 45, 390),   // ruisseau 10820–10890
+      p(11115, 335, 310),
+      // Retour vers la prairie
+      p(11580, 400, 380),
+      p(12030, 700, 440),
+      // Les DENTS DU CHAOS (petit défi de fin de sentier) : trois blocs courts (90–95 px), trous irréguliers
+      p(12890, 95, 440),
+      p(13110, 95, 380),
+      p(13370, 90, 420),
+      p(13610, 900, 440),
+    ],
+    hazards: [
+      _(480, 64, 440),
+      _(6680, 64, 440),
+      _(11680, 64, 380),
+      _(12420, 70, 440),
+      _(13890, 64, 440),
+    ],
+    signs: [
+      panneau(3020, 440, "Chaos des blocs|change de rythme !"),
+      panneau(7400, 400, "Raccourci risqué :|planches perchées"),
+    ],
+    // Raccourcis risqués (LEVELS.md §6 étape 3c) : bloc → planche → planche → bloc (combes 1 et 2), bloc → planche → bloc (combe 3).
+    shortcuts: [
+      { name: "Planches du Contrebandier 1", from: 7720, to: 7960, y: 310, land: 8220, landY: 310 },
+      { name: "Planches du Contrebandier 2", from: 8220, to: 8295, y: 310, land: 8555, landY: 310 },
+      { name: "Planches du Contrebandier 3", from: 8555, to: 8630, y: 310, land: 8890, landY: 310 },
+      { name: "Planches du Contrebandier 4", from: 8890, to: 9210, y: 310, land: 9470, landY: 310 },
+      { name: "Planches du Contrebandier 5", from: 9470, to: 9545, y: 310, land: 9805, landY: 310 },
+      { name: "Planches du Contrebandier 6", from: 9805, to: 9880, y: 310, land: 10140, landY: 310 },
+      { name: "Planches du Contrebandier 7", from: 10140, to: 10520, y: 310, land: 10780, landY: 310 },
+      { name: "Planches du Contrebandier 8", from: 10780, to: 10855, y: 310, land: 11115, landY: 310 },
+    ],
+    coins: c.list,
+    checkpoints: [y(id, 2640, 440, 1), y(id, 5890, 340, 2), y(id, 7130, 400, 3), y(id, 10160, 310, 4), y(id, 12050, 440, 5)],
+    finishX: 14130,
+    rivals: [{ speed: 1.0 }, { speed: 0.93 }, { speed: 0.86 }],
+    medals: { auto: 42.7, autoShort: 39.9, gold: 42.3, silver: 45.7, bronze: 49.1 }, // tools/medals.mjs --calibrate (40 essais attentifs : or 40 %, argent 85 %, bronze 88 % ; pressés : or 3 %, argent 20 %, bronze 33 %)
+    // Avertissements de check-levels examinés et acceptés (LEVELS.md §6b) :
+    acceptedWarnings: [
+      { match: "ground@3340→ground@3640: écart 170 px", reason: "Chaos des Blocs (passage clé, sol alterné à rythme irrégulier) : quatre trous de 170–175 px en DESCENTE (−80 à −150 px), à portée (≈ 265–290 px en descente) ; pilote auto et rivaux 0 chute (Inès 0.86 comprise), attentif 100 % (40 essais)." },
+      { match: "ground@4010→ground@4275: écart 170 px", reason: "Chaos des Blocs (passage clé, sol alterné à rythme irrégulier) : quatre trous de 170–175 px en DESCENTE (−80 à −150 px), à portée (≈ 265–290 px en descente) ; pilote auto et rivaux 0 chute (Inès 0.86 comprise), attentif 100 % (40 essais)." },
+      { match: "ground@4845→ground@5110: écart 175 px", reason: "Chaos des Blocs (passage clé, sol alterné à rythme irrégulier) : quatre trous de 170–175 px en DESCENTE (−80 à −150 px), à portée (≈ 265–290 px en descente) ; pilote auto et rivaux 0 chute (Inès 0.86 comprise), attentif 100 % (40 essais)." },
+      { match: "ground@5410→ground@5675: écart 170 px", reason: "Chaos des Blocs (passage clé, sol alterné à rythme irrégulier) : quatre trous de 170–175 px en DESCENTE (−80 à −150 px), à portée (≈ 265–290 px en descente) ; pilote auto et rivaux 0 chute (Inès 0.86 comprise), attentif 100 % (40 essais)." },
+      { match: "ground@8450→ground@8800: marche montante sans trou (90 px)", reason: "Ressaut sans élan voulu du chemin sûr des Planches du Contrebandier (fond de combe : marches de 45 px collées) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@8800→ground@8845: marche montante sans trou (90 px)", reason: "Ressaut sans élan voulu du chemin sûr des Planches du Contrebandier (fond de combe : marches de 45 px collées) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@8845→ground@8890: marche montante sans trou (80 px)", reason: "Ressaut sans élan voulu du chemin sûr des Planches du Contrebandier (fond de combe : marches de 45 px collées) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@9680→ground@10050: marche montante sans trou (90 px)", reason: "Ressaut sans élan voulu du chemin sûr des Planches du Contrebandier (fond de combe : marches de 45 px collées) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@10050→ground@10095: marche montante sans trou (90 px)", reason: "Ressaut sans élan voulu du chemin sûr des Planches du Contrebandier (fond de combe : marches de 45 px collées) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@10095→ground@10140: marche montante sans trou (80 px)", reason: "Ressaut sans élan voulu du chemin sûr des Planches du Contrebandier (fond de combe : marches de 45 px collées) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@10890→ground@11025: marche montante sans trou (90 px)", reason: "Ressaut sans élan voulu du chemin sûr des Planches du Contrebandier (fond de combe : marches de 45 px collées) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@11025→ground@11070: marche montante sans trou (90 px)", reason: "Ressaut sans élan voulu du chemin sûr des Planches du Contrebandier (fond de combe : marches de 45 px collées) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
+      { match: "ground@11070→ground@11115: marche montante sans trou (80 px)", reason: "Ressaut sans élan voulu du chemin sûr des Planches du Contrebandier (fond de combe : marches de 45 px collées) — c'est le temps que fait gagner le raccourci (shortcuts) ; pilote auto et rivaux 0 chute au playtest." },
     ],
   };
 })());
